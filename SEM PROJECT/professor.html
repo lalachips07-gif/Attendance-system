@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professor Portal - Pixel Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .pixel-select {
+            width: 100%;
+            background: #0f172a;
+            border: 2px solid var(--border-color);
+            color: #fff;
+            padding: 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 7px;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><polygon points='0,0 10,0 5,5' fill='%2338bdf8'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        .pixel-select:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+
+        .cute-toggle {
+            background: #ef4444;
+            color: #fff;
+            border: 2px solid #000;
+            padding: 6px 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 6px;
+            cursor: pointer;
+            box-shadow: 2px 2px 0px #000;
+            transition: transform 0.1s;
+        }
+        .cute-toggle:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px #000;
+        }
+        .cute-toggle.present {
+            background: #22c55e;
+        }
+        .date-badge {
+            background: #0f172a;
+            border: 2px solid #38bdf8;
+            color: #38bdf8;
+            padding: 6px;
+            text-align: center;
+            font-size: 7px;
+            margin-bottom: 12px;
+        }
+        .period-tag {
+            background: #3b82f6;
+            color: #fff;
+            padding: 6px;
+            font-size: 6px;
+            display: block;
+            text-align: center;
+            margin-bottom: 10px;
+            border: 2px solid #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>PROFESSOR PORTAL</h2>
+            <p>SECURE PIXEL ATTENDANCE SYSTEM</p>
+        </div>
+
+        <!-- Login Section -->
+        <div id="login-section" class="panel">
+            <h3>SELECT SUBJECT</h3>
+            <select id="subject-select" class="pixel-select">
+                <!-- Dynamically populated to only show today's classes -->
+            </select>
+
+            <h3 style="margin-top: 15px;">ENTER PASSWORD</h3>
+            <input type="password" id="subject-password" class="pixel-input" placeholder="Subject password" onkeypress="handleKeyPress(event)">
+            
+            <button class="pixel-btn" style="width: 100%; margin-top: 15px;" onclick="authenticateProfessor()">UNLOCK PORTAL</button>
+            <p id="error-msg" class="error-text"></p>
+        </div>
+
+        <!-- Attendance Section -->
+        <div id="attendance-section" class="panel" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); padding-bottom: 8px; margin-bottom: 10px;">
+                <h3 id="active-subject-title" style="margin: 0; border: none; padding: 0;">SUBJECT</h3>
+                <button class="pixel-btn" style="font-size: 6px; padding: 4px 8px;" onclick="logout()">LOGOUT</button>
+            </div>
+            
+            <div class="date-badge" id="current-date-display">DATE: AUGUST 11, 2026</div>
+            <div id="period-info-container"></div>
+            
+            <p style="font-size: 7px; color: var(--muted-text); margin-bottom: 8px;">Range: RA2511026020455 - 505 (Excl. 475, 504)</p>
+            
+            <div class="student-list-container">
+                <ul id="student-list" class="subject-list"></ul>
+            </div>
+
+            <button class="pixel-btn" style="width: 100%; margin-top: 15px; background: var(--primary); color: #000;" onclick="saveAttendance()">SAVE ATTENDANCE</button>
+            <p id="success-msg" class="success-text"></p>
+        </div>
+    </div>
+
+    <script>
+        const subjectPasswords = {
+            "Verbal Reasoning": "vr2026",
+            "COA": "coa2026",
+            "TBVP": "tbvp2026",
+            "DSA": "dsa2026",
+            "OS": "os2026",
+            "UHV": "uhv2026",
+            "APP": "app2026",
+            "Professional Ethics": "ethics2026"
+        };
+
+        // Weekly schedule mapping (Tuesday = Day 2, which corresponds to August 11, 2026)
+        const weeklySchedule = {
+            1: [ 
+                { name: "Verbal Reasoning", periods: 2 },
+                { name: "COA", periods: 1 },
+                { name: "TBVP", periods: 1 },
+                { name: "DSA", periods: 2 },
+                { name: "OS", periods: 1 }
+            ],
+            2: [ // Tuesday (August 11, 2026)
+                { name: "TBVP", periods: 1 },
+                { name: "UHV", periods: 1 },
+                { name: "APP", periods: 2 }, 
+                { name: "COA", periods: 1 },
+                { name: "OS", periods: 1 }
+            ],
+            3: [ 
+                { name: "COA", periods: 2 },
+                { name: "OS", periods: 1 },
+                { name: "TBVP", periods: 1 },
+                { name: "DSA", periods: 1 },
+                { name: "APP", periods: 2 }
+            ],
+            4: [ 
+                { name: "DSA", periods: 2 },
+                { name: "OS", periods: 2 }
+            ],
+            5: [ 
+                { name: "UHV", periods: 1 },
+                { name: "TBVP", periods: 1 },
+                { name: "OS", periods: 1 },
+                { name: "Professional Ethics", periods: 1 }
+            ]
+        };
+
+        let currentSubject = "";
+        let failedAttempts = 0;
+        const dateKey = "2026-7-11"; // August 11, 2026 (Month is 0-indexed: 7 = August)
+
+        function populateTodayDropdown() {
+            const selectElement = document.getElementById('subject-select');
+            selectElement.innerHTML = '<option value="">-- Choose Today\'s Subject --</option>';
+
+            const todayDayOfWeek = 2; // Tuesday
+            const todaysClasses = weeklySchedule[todayDayOfWeek] || [];
+
+            todaysClasses.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls.name;
+                option.textContent = cls.periods > 1 ? `${cls.name} (${cls.periods} Periods Grouped)` : cls.name;
+                selectElement.appendChild(option);
+            });
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                authenticateProfessor();
+            }
+        }
+
+        function authenticateProfessor() {
+            const selectedSub = document.getElementById('subject-select').value;
+            const passwordInput = document.getElementById('subject-password').value;
+            const errorMsg = document.getElementById('error-msg');
+
+            if (!selectedSub) {
+                errorMsg.textContent = "PLEASE SELECT A SUBJECT!";
+                return;
+            }
+
+            if (passwordInput === subjectPasswords[selectedSub]) {
+                currentSubject = selectedSub;
+                failedAttempts = 0;
+                errorMsg.textContent = "";
+                document.getElementById('subject-password').value = "";
+                
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('attendance-section').style.display = 'block';
+                document.getElementById('active-subject-title').textContent = currentSubject.toUpperCase();
+                
+                const todayDayOfWeek = 2;
+                const matchingClass = weeklySchedule[todayDayOfWeek].find(c => c.name === selectedSub);
+                renderAttendanceView(matchingClass);
+            } else {
+                failedAttempts++;
+                errorMsg.textContent = `INCORRECT PASSWORD! (${failedAttempts})`;
+            }
+        }
+
+        function renderAttendanceView(matchingClass) {
+            const periodInfoContainer = document.getElementById('period-info-container');
+
+            if (matchingClass.periods > 1) {
+                periodInfoContainer.innerHTML = `<div class="period-tag">⚡ DOUBLE PERIOD DETECTED (${matchingClass.periods} Periods Grouped)</div>`;
+            } else {
+                periodInfoContainer.innerHTML = `<div class="period-tag">📌 SINGLE PERIOD TODAY</div>`;
+            }
+
+            generateStudentList();
+        }
+
+        function generateStudentList() {
+            const listContainer = document.getElementById('student-list');
+            listContainer.innerHTML = '';
+
+            // Load any previously saved attendance for this specific date and subject
+            const allAttendance = JSON.parse(localStorage.getItem(`attendance_${dateKey}`)) || {};
+            const savedSubjectData = allAttendance[currentSubject] || {};
+
+            for (let i = 455; i <= 505; i++) {
+                if (i === 475 || i === 504) continue;
+
+                const formattedId = `RA2511026020${String(i).padStart(3, '0')}`;
+                
+                const li = document.createElement('li');
+                li.classList.add('student-item');
+
+                const span = document.createElement('span');
+                span.textContent = formattedId;
+
+                const btn = document.createElement('button');
+                btn.classList.add('cute-toggle');
+
+                // Determine initial status: Use saved data if it exists, otherwise default to 'Present'
+                const initialStatus = savedSubjectData[formattedId] || 'Present';
+                btn.dataset.status = initialStatus;
+                btn.textContent = initialStatus.toUpperCase();
+                
+                if (initialStatus === 'Present') {
+                    btn.classList.add('present');
+                } else {
+                    btn.classList.remove('present'); // Will show as red/absent style
+                }
+
+                btn.addEventListener('click', () => {
+                    if (btn.dataset.status === 'Present') {
+                        btn.dataset.status = 'Absent';
+                        btn.textContent = 'ABSENT';
+                        btn.classList.remove('present');
+                    } else {
+                        btn.dataset.status = 'Present';
+                        btn.textContent = 'PRESENT';
+                        btn.classList.add('present');
+                    }
+                });
+
+                li.appendChild(span);
+                li.appendChild(btn);
+                listContainer.appendChild(li);
+            }
+        }
+
+        function saveAttendance() {
+            const successMsg = document.getElementById('success-msg');
+            
+            const studentStatuses = {};
+            const studentItems = document.querySelectorAll('.student-item');
+
+            studentItems.forEach(item => {
+                const studentId = item.querySelector('span').textContent;
+                const btn = item.querySelector('button');
+                studentStatuses[studentId] = btn.dataset.status; // 'Present' or 'Absent'
+            });
+
+            // Load existing day records, update current subject, and save back to localStorage
+            const allAttendance = JSON.parse(localStorage.getItem(`attendance_${dateKey}`)) || {};
+            allAttendance[currentSubject] = studentStatuses;
+            localStorage.setItem(`attendance_${dateKey}`, JSON.stringify(allAttendance));
+
+            successMsg.textContent = "ATTENDANCE SAVED & SYNCED!";
+            setTimeout(() => {
+                successMsg.textContent = "";
+            }, 3000);
+        }
+
+        function logout() {
+            currentSubject = "";
+            document.getElementById('attendance-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+            document.getElementById('subject-password').value = "";
+            document.getElementById('success-msg').textContent = "";
+            populateTodayDropdown();
+        }
+
+        // Run on page load
+        populateTodayDropdown();
+    </script>
+</body>
+</html>

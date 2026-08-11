@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Attendance Portal - RA2511026020462</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>STUDENT ATTENDANCE PORTAL</h2>
+            <p>REG: RA2511026020462</p>
+        </div>
+
+        <div class="calendar-nav">
+            <button class="pixel-btn" onclick="changeMonth(-1)">&lt; PREV</button>
+            <span id="month-year-label">AUGUST 2026</span>
+            <button class="pixel-btn" onclick="changeMonth(1)">NEXT &gt;</button>
+        </div>
+
+        <div class="calendar-grid" id="calendar-grid">
+            <div class="day-name">SUN</div>
+            <div class="day-name">MON</div>
+            <div class="day-name">TUE</div>
+            <div class="day-name">WED</div>
+            <div class="day-name">THU</div>
+            <div class="day-name">FRI</div>
+            <div class="day-name">SAT</div>
+        </div>
+
+        <div class="info-panel" id="info-panel">
+            <h3>SELECT A DATE</h3>
+            <p id="panel-instructions">Click any date in August 2026 to view your live attendance status.</p>
+            <ul class="subject-list" id="subject-list"></ul>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
